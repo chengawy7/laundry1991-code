@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1991 Laundry — Customer Service Management</title>
+  <link rel="icon" type="image/png" href="/static/logo_1991_icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="topbar-right">
+      <div class="brand">
+        <img src="/static/logo_1991_icon.png" alt="1991 Cleaning" class="brand-logo-img" />
+        <div>
+          <h1 class="brand-title">1991 Laundry</h1>
+          <span class="brand-sub">Customer Service Management</span>
+        </div>
+      </div>
+
+      <nav class="module-tabs" aria-label="Modules">
+        <button class="mod-tab active" data-module="damage" id="tabDamage">
+          Damage &amp; Loss
+        </button>
+        <button class="mod-tab" data-module="daily" id="tabDaily">
+          Daily Report
+        </button>
+        <button class="mod-tab" data-module="weekly" id="tabWeekly">
+          Weekly Report
+        </button>
+      </nav>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="btnClearSamples" class="btn btn-warn-outline hidden" title="مسح البيانات التجريبية والبدء بالبيانات الفعلية">
+        Clear Demo
+      </button>
+      <button id="btnOpenSync" class="btn btn-sync-main" title="Sync local hub, Inbox folder, and Dilmun ERP snapshot">
+        🔄 Synchronize
+      </button>
+      <button id="btnImportInbox" class="btn btn-topbar-ghost" title="استيراد ملفات من مجلد inbox">
+        Import Inbox
+      </button>
+      <button id="btnOpenExport" class="btn btn-export-main">
+        Export Excel / PDF
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- MODULE 1: DAMAGE & LOSS -->
+    <section id="moduleDamage">
+      <!-- Expressive Priority Alert Strip -->
+      <div id="urgentBanner" class="urgent-banner hidden">
+        <div class="urgent-text" id="urgentBannerText"></div>
+        <div class="urgent-actions">
+          <button class="pill-btn pill-red" id="btnQuickOverdue">Overdue (&gt; 21 Days)</button>
+          <button class="pill-btn pill-amber" id="btnQuickDueSoon">Due in ≤ 7 Days</button>
+          <button class="pill-btn pill-orange" id="btnQuickAngry">Angry Customers</button>
+          <button class="pill-btn pill-blue" id="btnQuickFollowup">Need Call</button>
+        </div>
+      </div>
+
+      <!-- 6 Expressive KPI Summary Cards -->
+      <section class="kpi-grid" aria-label="Overview Metrics">
+        <div class="kpi-card kpi-blue">
+          <div class="kpi-top">
+            <div>
+              <div class="kpi-title">Open / Pending</div>
+              <div class="kpi-ar">الحالات المفتوحة</div>
+            </div>
+            <div class="kpi-icon icon-blue">📂</div>
+          </div>
+          <div class="kpi-value" id="kpiOpen">0</div>
+          <div class="kpi-sub" id="kpiOpenBreak">Pending: 0 · Repair: 0 · Comp: 0</div>
+        </div>
+
+        <div class="kpi-card kpi-red" id="kpiOverdueCard">
+          <div class="kpi-top">
+            <div>
+              <div class="kpi-title">Overdue</div>
+              <div class="kpi-ar">متجاوزة 21 يوم</div>
+            </div>
+            <div class="kpi-icon icon-red">⏰</div>
+          </div>
+          <div class="kpi-value" id="kpiOverdue">0</div>
+          <div class="kpi-sub" id="kpiOverdueSub">Due in ≤ 7 days: 0</div>
+        </div>
+
+        <div class="kpi-card kpi-orange">
+          <div class="kpi-top">
+            <div>
+              <div class="kpi-title">Priority Follow-up</div>
+              <div class="kpi-ar">عملاء متضايقين / للاتصال</div>
+            </div>
+            <div class="kpi-icon icon-orange">📞</div>
+          </div>
+          <div class="kpi-value" id="kpiAngry">0</div>
+          <div class="kpi-sub" id="kpiAngrySub">Angry: 0 · Need Call: 0</div>
+        </div>
+
+        <div class="kpi-card kpi-green">
+          <div class="kpi-top">
+            <div>
+              <div class="kpi-title">Closed</div>
+              <div class="kpi-ar">الحالات المغلقة</div>
+            </div>
+            <div class="kpi-icon icon-green">✅</div>
+          </div>
+          <div class="kpi-value" id="kpiClosed">0</div>
+          <div class="kpi-sub" id="kpiClosedSub">Resolved ≤ 21d: 100% · Avg: 0d</div>
+        </div>
+
+        <div class="kpi-card kpi-indigo">
+          <div class="kpi-top">
+            <div>
+              <div class="kpi-title">Repair Cost</div>
+              <div class="kpi-ar">تكلفة التصليح</div>
+            </div>
+            <div class="kpi-icon icon-indigo">🔧</div>
+          </div>
+          <div class="kpi-value mono" id="kpiRepairCost">0.000 BHD</div>
+          <div class="kpi-sub" id="kpiRepairSub">0 repaired cases · All Dates</div>
+        </div>
+
+        <div class="kpi-card kpi-teal">
+          <div class="kpi-top">
+            <div>
+              <div class="kpi-title">Compensation &amp; Total</div>
+              <div class="kpi-ar">التعويضات والإجمالي</div>
+            </div>
+            <div class="kpi-icon icon-teal">💳</div>
+          </div>
+          <div class="kpi-value mono" id="kpiTotalCost">0.000 BHD</div>
+          <div class="kpi-sub mono" id="kpiCompCost">Comp (0): 0.000 BHD · Repair: 0.000 BHD</div>
+        </div>
+      </section>
+
+      <!-- Professional New Case Panel (Auto Extract vs Manual Entry) -->
+      <section class="card newcase-card">
+        <div class="newcase-header">
+          <div class="newcase-title-group">
+            <h2>New Case</h2>
+            <div class="mode-switcher" role="tablist" aria-label="Entry Mode">
+              <button class="mode-btn active" id="modeBtnAuto" data-mode="auto" role="tab" aria-selected="true">
+                ✨ Auto Extract
+              </button>
+              <button class="mode-btn" id="modeBtnManual" data-mode="manual" role="tab" aria-selected="false">
+                ✍️ Manual Entry
+              </button>
+            </div>
+          </div>
+          <button id="btnToggleNewCase" class="btn btn-sm btn-ghost">Collapse / Expand</button>
+        </div>
+
+        <div id="newCaseBody">
+          <div class="newcase-layout">
+            <!-- Left/Main Side: Either Auto Textarea OR Manual Form -->
+            <div class="newcase-form-col">
+              <!-- AUTO MODE -->
+              <div id="panelAuto">
+                <label class="field-label" for="rawComplaintInput">Complaint Details (Auto Extract)</label>
+                <textarea
+                  id="rawComplaintInput"
+                  dir="auto"
+                  rows="5"
+                  placeholder="Paste complaint message here (Arabic or English) — customer name, phone, order #, item, date, and issue..."
+                ></textarea>
+                <div class="form-actions-row">
+                  <button id="btnAutoAdd" class="btn btn-primary">Add Case (Auto)</button>
+                  <button id="btnFillManual" class="btn btn-secondary-outline">Fill Manual Form</button>
+                  <button id="btnClearAuto" class="btn btn-ghost">Clear</button>
+                </div>
+              </div>
+
+              <!-- MANUAL MODE -->
+              <div id="panelManual" class="hidden">
+                <div class="form-grid-3">
+                  <div>
+                    <label class="field-label">Customer Name</label>
+                    <input type="text" id="manName" dir="auto" placeholder="اسم العميل" />
+                  </div>
+                  <div>
+                    <label class="field-label">Phone</label>
+                    <input type="text" id="manPhone" dir="ltr" placeholder="39xxxxxx" />
+                  </div>
+                  <div>
+                    <label class="field-label">Order #</label>
+                    <input type="text" id="manOrder" dir="ltr" placeholder="ORD-8841" />
+                  </div>
+                  <div>
+                    <label class="field-label">Complaint Date</label>
+                    <input type="date" id="manDate" />
+                  </div>
+                  <div>
+                    <label class="field-label">Category</label>
+                    <select id="manCategory">
+                      <option value="shoes">Shoes (جوتي / حذاء)</option>
+                      <option value="clothes">Clothes &amp; Others (ملابس)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="field-label">Item Description</label>
+                    <input type="text" id="manItem" dir="auto" placeholder="Nike Air White / جوتي نايك أبيض" />
+                  </div>
+                  <div>
+                    <label class="field-label">Issue Type</label>
+                    <select id="manIssue">
+                      <option value="damage">Damage (تلف)</option>
+                      <option value="loss">Loss (فقدان)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="field-label">Status</label>
+                    <select id="manStatus">
+                      <option value="pending">Pending</option>
+                      <option value="under_repair">Under Repair</option>
+                      <option value="awaiting_compensation">Compensation</option>
+                      <option value="closed">Closed</option>
+                      <option value="rejected">Rejected</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="field-label">Cost (BHD)</label>
+                    <input type="number" step="0.001" min="0" id="manCost" dir="ltr" value="0.000" />
+                  </div>
+                  <div class="span-2">
+                    <label class="field-label">Comments / Complaint Note</label>
+                    <input type="text" id="manComments" dir="auto" placeholder="تفاصيل الشكوى أو الملاحظات..." />
+                  </div>
+                  <div class="check-group">
+                    <label class="chk-inline"><input type="checkbox" id="manAngry" /> Angry Customer</label>
+                    <label class="chk-inline"><input type="checkbox" id="manFollowup" /> Needs Follow-up Call</label>
+                  </div>
+                </div>
+                <div class="form-actions-row">
+                  <button id="btnSaveManual" class="btn btn-primary">Save Case</button>
+                  <button id="btnClearManual" class="btn btn-ghost">Reset Form</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Shared Photo Upload Slots (Before & After) -->
+            <div class="newcase-photos-col">
+              <div class="photo-slot" id="slotBefore" data-side="before" tabindex="0">
+                <input type="file" id="fileBefore" accept="image/*" hidden />
+                <div class="photo-slot-header">
+                  <span class="badge-before">Before Wash</span>
+                  <button type="button" class="slot-clear hidden" id="clearBefore" title="Remove">✕</button>
+                </div>
+                <div class="photo-slot-body" id="previewBefore">
+                  <div class="slot-placeholder">
+                    <div class="slot-icon">📷</div>
+                    <div>Drop, click, or <b>Ctrl+V</b></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="photo-slot" id="slotAfter" data-side="after" tabindex="0">
+                <input type="file" id="fileAfter" accept="image/*" hidden />
+                <div class="photo-slot-header">
+                  <span class="badge-after">After Wash</span>
+                  <button type="button" class="slot-clear hidden" id="clearAfter" title="Remove">✕</button>
+                </div>
+                <div class="photo-slot-body" id="previewAfter">
+                  <div class="slot-placeholder">
+                    <div class="slot-icon">📸</div>
+                    <div>Drop, click, or <b>Ctrl+V</b></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Filter Bar -->
+      <section class="card filter-card">
+        <div class="filter-row">
+          <div class="filter-item filter-search">
+            <label class="field-label">Search</label>
+            <input type="text" id="fSearch" dir="auto" placeholder="Case #, Order #, customer, phone, item..." />
+          </div>
+
+          <div class="filter-item">
+            <label class="field-label">Date Range</label>
+            <select id="fDateMode">
+              <option value="all">All Dates</option>
+              <option value="this_month">This Month</option>
+              <option value="month">Specific Month</option>
+              <option value="last_7">Last 7 Days</option>
+              <option value="last_30">Last 30 Days</option>
+              <option value="custom">Custom Range</option>
+            </select>
+          </div>
+
+          <div class="filter-item hidden" id="wrapMonth">
+            <label class="field-label">Month</label>
+            <input type="month" id="fMonth" />
+          </div>
+
+          <div class="filter-item hidden" id="wrapFrom">
+            <label class="field-label">From</label>
+            <input type="date" id="fDateFrom" />
+          </div>
+
+          <div class="filter-item hidden" id="wrapTo">
+            <label class="field-label">To</label>
+            <input type="date" id="fDateTo" />
+          </div>
+
+          <div class="filter-item">
+            <label class="field-label">Status</label>
+            <select id="fStatus">
+              <option value="all">All Statuses</option>
+              <option value="open">Open / Pending Only</option>
+              <option value="pending">Pending</option>
+              <option value="under_repair">Under Repair</option>
+              <option value="awaiting_compensation">Compensation</option>
+              <option value="closed">Closed</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+
+          <div class="filter-item">
+            <label class="field-label">Issue Type</label>
+            <select id="fIssue">
+              <option value="all">All</option>
+              <option value="damage">Damage</option>
+              <option value="loss">Loss</option>
+            </select>
+          </div>
+
+          <div class="filter-item">
+            <label class="field-label">Category</label>
+            <select id="fCategory">
+              <option value="all">All</option>
+              <option value="shoes">Shoes</option>
+              <option value="clothes">Clothes</option>
+            </select>
+          </div>
+
+          <div class="filter-item">
+            <label class="field-label">Priority / 21-Day Limit</label>
+            <select id="fAlert">
+              <option value="all">All</option>
+              <option value="overdue">Overdue (&gt; 21 Days)</option>
+              <option value="sla_urgent">Due in ≤ 7 Days / Overdue</option>
+              <option value="angry">Angry Customers</option>
+              <option value="followup">Need Follow-up Call</option>
+            </select>
+          </div>
+
+          <div class="filter-item">
+            <label class="field-label">Sort By</label>
+            <select id="fSort">
+              <option value="sla_urgency">Most Urgent First (21-Day Limit)</option>
+              <option value="newest">Newest First</option>
+              <option value="oldest">Oldest First</option>
+              <option value="cost_desc">Highest Cost (BHD)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="filter-footer">
+          <div class="filter-count" id="filterCount">Showing 0 of 0 cases</div>
+          <div class="filter-footer-actions">
+            <button id="btnResetFilters" class="btn btn-sm btn-ghost">Reset Filters</button>
+            <div class="view-toggle">
+              <button id="btnViewTable" class="vt-btn active">Table</button>
+              <button id="btnViewCards" class="vt-btn">Cards</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Cases Table View -->
+      <section id="tableViewWrap" class="card table-card">
+        <div class="table-responsive">
+          <table class="cases-table">
+            <thead>
+              <tr>
+                <th>Case # / Order</th>
+                <th>Customer</th>
+                <th>Item &amp; Issue</th>
+                <th>Before / After</th>
+                <th>21-Day Countdown</th>
+                <th>Status</th>
+                <th>Cost (BHD)</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="casesTableBody"></tbody>
+          </table>
+        </div>
+        <div id="emptyStateTable" class="empty-state hidden">
+          No cases match the selected filters.
+        </div>
+      </section>
+
+      <!-- Cases Cards View -->
+      <section id="cardsViewWrap" class="cards-grid hidden"></section>
+    </section>
+
+    <!-- MODULE 2: DAILY REPORT (WHATSAPP GENERATOR + LOGGER) -->
+    <section id="moduleDaily" class="hidden">
+      <div class="daily-grid">
+        <!-- Builder Card -->
+        <div class="card">
+          <div class="section-bar-head">
+            <h2>Daily Report</h2>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <input type="text" id="dCampaignTag" dir="ltr" placeholder="Tag # (auto)" style="width:118px;padding:6px 10px;font-size:13px;" title="Optional campaign tag (e.g. 110). Leave empty for latest." />
+              <button type="button" id="btnAutoExtractDay" class="btn btn-primary btn-sm">⚡ Auto-Extract Day</button>
+            </div>
+          </div>
+
+          <div class="daily-autoparse-box">
+            <label class="field-label" for="dailyRawInput">Quick Auto Extract (Optional)</label>
+            <div class="inline-action-row">
+              <textarea
+                id="dailyRawInput"
+                dir="auto"
+                rows="3"
+                placeholder="Paste rough daily numbers or an existing WhatsApp daily report (e.g. orders 36, re-service 1, 1 old refix, conversations 270, wipes 1, offers 1, numbers 33933782)..."
+              ></textarea>
+              <button id="btnDailyExtract" class="btn btn-secondary-outline" style="align-self: stretch;">✨ Extract</button>
+            </div>
+          </div>
+
+          <div class="form-grid-3" style="margin-top: 14px;">
+            <div>
+              <label class="field-label">Report Date</label>
+              <input type="date" id="dDate" />
+            </div>
+            <div>
+              <label class="field-label">Orders</label>
+              <input type="number" min="0" id="dOrders" dir="ltr" value="0" />
+            </div>
+            <div>
+              <label class="field-label">Conversations</label>
+              <input type="number" min="0" id="dConversations" dir="ltr" value="0" />
+            </div>
+            <div>
+              <label class="field-label">Re-service</label>
+              <input type="number" min="0" id="dReservice" dir="ltr" value="0" />
+            </div>
+            <div>
+              <label class="field-label" title="عند وجود شكوى بتلف أو ضرر بالحذاء/الملابس بعد الغسيل">Refix (تلف / اخترب الجوتي)</label>
+              <input type="number" min="0" id="dRefix" dir="ltr" value="0" />
+            </div>
+            <div class="check-group">
+              <label class="chk-inline"><input type="checkbox" id="dRefixOld" /> Old Refix</label>
+            </div>
+            <div>
+              <label class="field-label">Other Complaints</label>
+              <input type="number" min="0" id="dOther" dir="ltr" value="0" />
+            </div>
+            <div>
+              <label class="field-label">Wipes Inquiries</label>
+              <input type="number" min="0" id="dWipes" dir="ltr" value="0" />
+            </div>
+            <div>
+              <label class="field-label">Offers Inquiries</label>
+              <input type="number" min="0" id="dOffers" dir="ltr" value="0" />
+            </div>
+            <div class="span-2">
+              <label class="field-label">Contact Numbers (numbers)</label>
+              <input type="text" id="dNumbers" dir="ltr" placeholder="33933782" />
+            </div>
+            <div class="span-3">
+              <label class="field-label" for="dComplaintSummary">Complaints Summary — Manager Version (ملخص الشكاوى لنسخة المدير)</label>
+              <input type="text" id="dComplaintSummary" dir="auto" placeholder="مثال: زبون متضايق من جودة التنظيف، زبون متضايق من تأخير التوصيل" />
+            </div>
+          </div>
+
+          <div class="custom-fields-box">
+            <div class="custom-fields-head">
+              <div>
+                <span class="field-label" style="margin:0;">Custom WhatsApp Fields</span>
+                <span class="muted-inline">Add any extra fields (numbers or text) to the WhatsApp report</span>
+              </div>
+              <button type="button" id="btnAddCustomField" class="btn btn-sm btn-secondary-outline">+ Add Field</button>
+            </div>
+            <div id="dailyCustomFieldsList" class="custom-fields-list"></div>
+          </div>
+
+          <div class="form-actions-row" style="margin-top: 14px;">
+            <button id="btnDailySave" class="btn btn-primary" style="flex: 1;">Save Daily Report</button>
+            <button id="btnDailyReset" class="btn btn-ghost">Reset / New Day</button>
+          </div>
+        </div>
+
+        <!-- Live WhatsApp Preview Card (Two Versions: Manager Brief & My Detailed Copy) -->
+        <div class="card wa-preview-card">
+          <div class="section-bar-head">
+            <h2>WhatsApp Report Preview</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="btnDailySyncPull" class="btn btn-sm btn-secondary-outline">🔄 Synchronize</button>
+              <button id="btnCopyWa" class="btn btn-wa">📋 Copy Manager Report</button>
+              <button id="btnCopyDetailedWa" class="btn btn-sm btn-secondary-outline">📋 Copy My Detailed Copy</button>
+            </div>
+          </div>
+          <div class="wa-version-tabs" role="tablist">
+            <button type="button" id="tabWaManager" class="wa-vtab active">👔 Manager Version (نسخة المدير)</button>
+            <button type="button" id="tabWaDetailed" class="wa-vtab">🔍 My Detailed Copy (نسختك التفصيلية)</button>
+          </div>
+          <div class="wa-bubble-wrap" id="wrapWaManager">
+            <pre id="waPreviewBox" class="wa-bubble" dir="auto"></pre>
+          </div>
+          <div class="wa-bubble-wrap hidden" id="wrapWaDetailed">
+            <pre id="waDetailedPreviewBox" class="wa-bubble wa-bubble-detailed" dir="auto"></pre>
+          </div>
+          <div id="dailyDetailsPanel" class="daily-details-panel hidden"></div>
+          <div class="muted-hint" style="margin-top: 10px;">
+            Saving automatically adds this day to your <b>Weekly Report</b> breakdown table.
+          </div>
+        </div>
+      </div>
+
+      <!-- Optional Manual Backup Matcher (Collapsed by default) -->
+      <details class="card" id="offersMatcherCard">
+        <summary style="cursor:pointer;font-weight:700;font-size:14.5px;color:var(--brand-navy);">
+          Manual Campaign vs Orders Matcher (Optional Backup)
+        </summary>
+        <div style="margin-top:12px;">
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label" for="matchCampaignPhones">Campaign Sent Numbers (أرقام الحملات)</label>
+              <textarea id="matchCampaignPhones" dir="ltr" rows="3" placeholder="+97333933782&#10;97339445566&#10;36112233..."></textarea>
+            </div>
+            <div>
+              <label class="field-label" for="matchOrderPhones">Order Customer Numbers (أرقام الطلبات)</label>
+              <textarea id="matchOrderPhones" dir="ltr" rows="3" placeholder="33933782&#10;+973 39991122..."></textarea>
+            </div>
+          </div>
+          <div style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <button type="button" id="btnRunOffersMatch" class="btn btn-secondary-outline">Match &amp; Fill Offers</button>
+            <div id="offersMatchResult" class="export-live-preview hidden" style="flex:1;"></div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Saved Daily Reports Log -->
+      <div class="card table-card">
+        <div style="padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+          <h3 style="margin: 0; font-size: 16px;">Saved Daily Reports</h3>
+          <span class="muted-inline" id="dailyLogCount">0 days</span>
+        </div>
+        <div class="table-responsive">
+          <table class="cases-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Day</th>
+                <th>Orders</th>
+                <th>Conversations</th>
+                <th>Re-service</th>
+                <th>Refix</th>
+                <th>Total Complaints</th>
+                <th>Wipes / Offers</th>
+                <th>Numbers</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="dailyLogBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 3: WEEKLY REPORT (FULL LIVE BUILDER MATCHING 1991 PDF) -->
+    <section id="moduleWeekly" class="hidden">
+      <!-- Top Controls -->
+      <div class="card weekly-toolbar">
+        <div class="weekly-toolbar-inputs">
+          <div>
+            <label class="field-label">From Date</label>
+            <input type="date" id="wFrom" />
+          </div>
+          <div>
+            <label class="field-label">To Date</label>
+            <input type="date" id="wTo" />
+          </div>
+          <div>
+            <label class="field-label">Prepared By (إعداد)</label>
+            <input type="text" id="wAuthor" dir="auto" value="حازم" />
+          </div>
+          <div style="display: flex; align-items: flex-end;">
+            <button id="btnWeeklyRefresh" class="btn btn-secondary-outline">Load Period</button>
+          </div>
+        </div>
+        <div class="weekly-export-btns">
+          <button id="btnWeeklyExcel" class="btn btn-excel">📗 Export Weekly Excel</button>
+          <button id="btnWeeklyPdf" class="btn btn-pdf">📕 Export Weekly PDF</button>
+        </div>
+      </div>
+
+      <!-- Weekly KPI Summary Strip -->
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-blue">
+          <div class="kpi-top"><div><div class="kpi-title">Total Orders</div><div class="kpi-ar">إجمالي الطلبات</div></div><div class="kpi-icon icon-blue">📦</div></div>
+          <div class="kpi-value" id="wkOrders">0</div>
+          <div class="kpi-sub" id="wkDaysSub">0 days logged</div>
+        </div>
+        <div class="kpi-card kpi-indigo">
+          <div class="kpi-top"><div><div class="kpi-title">Conversations</div><div class="kpi-ar">إجمالي المحادثات</div></div><div class="kpi-icon icon-indigo">💬</div></div>
+          <div class="kpi-value" id="wkConv">0</div>
+          <div class="kpi-sub" id="wkPeriodSub">—</div>
+        </div>
+        <div class="kpi-card kpi-orange">
+          <div class="kpi-top"><div><div class="kpi-title">Total Complaints</div><div class="kpi-ar">إجمالي الشكاوى</div></div><div class="kpi-icon icon-orange">⚠️</div></div>
+          <div class="kpi-value" id="wkComplaints">0</div>
+          <div class="kpi-sub" id="wkComplaintRate">Reservice: 0% · Refix: 0%</div>
+        </div>
+        <div class="kpi-card kpi-teal">
+          <div class="kpi-top"><div><div class="kpi-title">Re-service</div><div class="kpi-ar">إعادة الخدمة</div></div><div class="kpi-icon icon-teal">🔁</div></div>
+          <div class="kpi-value" id="wkReservice">0</div>
+          <div class="kpi-sub" id="wkReservicePct">0% of complaints</div>
+        </div>
+        <div class="kpi-card kpi-red">
+          <div class="kpi-top"><div><div class="kpi-title">Refix / Lost</div><div class="kpi-ar">إصلاح وفقدان</div></div><div class="kpi-icon icon-red">🔧</div></div>
+          <div class="kpi-value" id="wkRefix">0</div>
+          <div class="kpi-sub" id="wkLostSub">Lost cases: 0</div>
+        </div>
+        <div class="kpi-card kpi-green">
+          <div class="kpi-top"><div><div class="kpi-title">Customer Calls</div><div class="kpi-ar">متابعة وتقييم العملاء</div></div><div class="kpi-icon icon-green">📞</div></div>
+          <div class="kpi-value" id="wkCallsCount">0</div>
+          <div class="kpi-sub">Included in Section 3</div>
+        </div>
+      </div>
+
+      <!-- Section 1: Damage & Loss Documentation -->
+      <div class="card">
+        <div class="section-bar-head">
+          <h2>Section 1 — Damage &amp; Loss Report <span class="muted-inline">(القسم الأول: تقرير التلف والفقدان)</span></h2>
+        </div>
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label">Lost Summary Line (حالات الفقدان)</label>
+            <input type="text" id="wLostLine" dir="auto" />
+          </div>
+          <div>
+            <label class="field-label">Refix Summary Line (حالات الإصلاح / إعادة المعالجة)</label>
+            <input type="text" id="wRefixLine" dir="auto" />
+          </div>
+        </div>
+        <div style="margin-top: 12px;">
+          <label class="field-label">Select Cases to Document with Photos in Weekly PDF (توثيق الحالات بالصور)</label>
+          <div id="weeklyCasePicker" class="weekly-case-picker"></div>
+        </div>
+      </div>
+
+      <!-- Section 2: Complaint Report Daily Breakdown Table -->
+      <div class="card table-card">
+        <div style="padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+          <h2 style="margin: 0; font-size: 16px;">Section 2 — Daily Breakdown Table <span class="muted-inline">(القسم الثاني: جدول الأيام)</span></h2>
+          <button id="btnGoDailyTab" class="btn btn-sm btn-secondary-outline">+ Add / Edit Day</button>
+        </div>
+        <div class="table-responsive">
+          <table class="cases-table">
+            <thead>
+              <tr>
+                <th>التاريخ</th>
+                <th>اليوم</th>
+                <th>الطلبات</th>
+                <th>المحادثات</th>
+                <th>إعادة خدمة (Reservice)</th>
+                <th>إصلاح (Refix)</th>
+                <th>أخرى</th>
+                <th>إجمالي الشكاوى</th>
+              </tr>
+            </thead>
+            <tbody id="weeklyDailyBody"></tbody>
+            <tfoot id="weeklyDailyFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- Section 3: Customer Follow-up & Feedback Calls -->
+      <div class="card">
+        <div class="section-bar-head">
+          <h2>Section 3 — Customer Follow-up &amp; Feedback <span class="muted-inline">(القسم الثالث: متابعة العملاء والتقييمات)</span></h2>
+        </div>
+
+        <div class="followup-entry-grid">
+          <div>
+            <label class="field-label">Bulk Paste Calls (one per line: Phone + Customer Feedback)</label>
+            <textarea
+              id="fupBulkText"
+              dir="auto"
+              rows="4"
+              placeholder="+97339626226 صك الخط&#10;+97333234132 لم يرد&#10;+97333376478 the service is very good&#10;39412434 الخدمة ممتازة"
+            ></textarea>
+            <div class="form-actions-row">
+              <input type="date" id="fupDate" style="max-width: 175px;" />
+              <button id="btnFupBulkAdd" class="btn btn-primary">Add All Calls</button>
+            </div>
+          </div>
+
+          <div class="single-fup-box">
+            <label class="field-label">Quick Add Single Call</label>
+            <div class="form-stack">
+              <input type="text" id="fupSinglePhone" dir="ltr" placeholder="+973 3xxxxxxx" />
+              <input type="text" id="fupSingleFeedback" dir="auto" placeholder="الخدمة ممتازة / لم يرد / ملاحظة العميل..." />
+              <button id="btnFupSingleAdd" class="btn btn-secondary-outline">Add Call</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-responsive" style="margin-top: 16px;">
+          <table class="cases-table">
+            <thead>
+              <tr>
+                <th style="width: 50px;">#</th>
+                <th style="width: 120px;">Date</th>
+                <th style="width: 170px;">رقم الهاتف</th>
+                <th>حالة الرد / ملاحظة العميل</th>
+                <th style="width: 80px;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="weeklyFupBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL 1: CASE DETAIL + BEFORE/AFTER COMPARISON -->
+  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 id="detTitle">Case Details</h3>
+          <div id="detSub" class="muted-hint"></div>
+        </div>
+        <div class="modal-header-actions">
+          <button id="btnDetSinglePdf" class="btn btn-sm btn-secondary-outline">Export Case PDF</button>
+          <button class="modal-close" data-close="detailModal">✕</button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <!-- Quick Workflow Decision Bar -->
+        <div class="decision-bar">
+          <span class="decision-label">Quick Action:</span>
+          <button class="btn btn-sm btn-outline-blue" data-quick-status="under_repair">🔧 Under Repair</button>
+          <button class="btn btn-sm btn-outline-purple" data-quick-status="awaiting_compensation">💵 Compensation</button>
+          <button class="btn btn-sm btn-outline-gray" data-quick-status="rejected">🚫 Not Laundry Fault</button>
+          <button class="btn btn-sm btn-primary" id="btnDetQuickClose">✅ Close Case &amp; Cost</button>
+        </div>
+
+        <!-- Side-by-Side Before & After Photos -->
+        <div class="compare-grid">
+          <div class="compare-box">
+            <div class="compare-head">
+              <span class="badge-before">Before Wash</span>
+              <label class="upload-mini-btn">
+                Replace Photo
+                <input type="file" id="detUploadBefore" accept="image/*" hidden />
+              </label>
+            </div>
+            <div class="compare-img-wrap" id="detBeforeWrap"></div>
+          </div>
+
+          <div class="compare-box">
+            <div class="compare-head">
+              <span class="badge-after">After Wash</span>
+              <label class="upload-mini-btn">
+                Replace Photo
+                <input type="file" id="detUploadAfter" accept="image/*" hidden />
+              </label>
+            </div>
+            <div class="compare-img-wrap" id="detAfterWrap"></div>
+          </div>
+        </div>
+
+        <!-- Editable Fields -->
+        <div class="form-grid-4" style="margin-top: 16px;">
+          <div>
+            <label class="field-label">Customer Name</label>
+            <input type="text" id="detName" dir="auto" />
+          </div>
+          <div>
+            <label class="field-label">Phone</label>
+            <input type="text" id="detPhone" dir="ltr" />
+          </div>
+          <div>
+            <label class="field-label">Order #</label>
+            <input type="text" id="detOrder" dir="ltr" />
+          </div>
+          <div>
+            <label class="field-label">Complaint Date</label>
+            <input type="date" id="detDate" />
+          </div>
+          <div>
+            <label class="field-label">Category</label>
+            <select id="detCategory">
+              <option value="shoes">Shoes</option>
+              <option value="clothes">Clothes</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Item Description</label>
+            <input type="text" id="detItem" dir="auto" />
+          </div>
+          <div>
+            <label class="field-label">Issue Type</label>
+            <select id="detIssue">
+              <option value="damage">Damage</option>
+              <option value="loss">Loss</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Status</label>
+            <select id="detStatus">
+              <option value="pending">Pending</option>
+              <option value="under_repair">Under Repair</option>
+              <option value="awaiting_compensation">Compensation</option>
+              <option value="closed">Closed</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Resolution</label>
+            <select id="detResolution">
+              <option value="none">—</option>
+              <option value="repaired">Repaired</option>
+              <option value="compensated">Compensated</option>
+              <option value="found">Found</option>
+              <option value="rejected_preexisting">Not Laundry Fault</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Cost (BHD)</label>
+            <input type="number" step="0.001" min="0" id="detCost" dir="ltr" />
+          </div>
+          <div class="check-group span-2">
+            <label class="chk-inline"><input type="checkbox" id="detAngry" /> Angry Customer</label>
+            <label class="chk-inline"><input type="checkbox" id="detFollowup" /> Needs Follow-up Call</label>
+          </div>
+          <div class="span-2">
+            <label class="field-label">Follow-up Note</label>
+            <input type="text" id="detFollowupNote" dir="auto" />
+          </div>
+          <div class="span-2">
+            <label class="field-label">Complaint / Comments</label>
+            <textarea id="detComments" rows="2" dir="auto"></textarea>
+          </div>
+        </div>
+
+        <div class="detail-save-row">
+          <button id="btnSaveDetail" class="btn btn-primary">Save Changes</button>
+          <button id="btnDeleteDetail" class="btn btn-danger-outline">Delete Case</button>
+        </div>
+
+        <!-- Timeline Comments -->
+        <div class="timeline-box">
+          <h4>Comments &amp; Updates</h4>
+          <div class="timeline-add">
+            <input type="text" id="newCommentInput" dir="auto" placeholder="Add an update in Arabic or English..." />
+            <button id="btnAddComment" class="btn btn-secondary-outline">Add Comment</button>
+          </div>
+          <div id="commentsList" class="comments-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: QUICK CLOSE CASE -->
+  <div id="closeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="closeModalTitle">Close Case</h3>
+        <button class="modal-close" data-close="closeModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-stack">
+          <div>
+            <label class="field-label">Resolution</label>
+            <select id="closeResolution">
+              <option value="repaired">Repaired (تم التصليح)</option>
+              <option value="compensated">Compensated (تم التعويض)</option>
+              <option value="found">Found (تم العثور على القطعة)</option>
+              <option value="rejected_preexisting">Rejected — Not Laundry Fault</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Final Cost (BHD)</label>
+            <input type="number" step="0.001" min="0" id="closeCost" dir="ltr" placeholder="0.000" />
+          </div>
+          <div>
+            <label class="field-label">Closing Note</label>
+            <textarea id="closeNote" rows="3" dir="auto" placeholder="ملاحظة الإغلاق..."></textarea>
+          </div>
+          <div class="modal-footer-btns">
+            <button id="btnConfirmClose" class="btn btn-primary">Confirm Close</button>
+            <button class="btn btn-ghost" data-close="closeModal">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: EXPORT EXCEL & PDF WITH CUSTOM FILTERS -->
+  <div id="exportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-md">
+      <div class="modal-header">
+        <div>
+          <h3>Export Report (Excel / PDF)</h3>
+          <p class="muted-hint">Filter by month, custom dates, statuses, or priority before exporting.</p>
+        </div>
+        <button class="modal-close" data-close="exportModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-stack">
+          <div>
+            <label class="field-label">Report Title</label>
+            <input type="text" id="expTitle" dir="auto" value="1991 Laundry — Damage &amp; Loss Report" />
+          </div>
+
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label">Date Scope</label>
+              <select id="expDateMode">
+                <option value="all">All Dates</option>
+                <option value="this_month">This Month</option>
+                <option value="month">Specific Month</option>
+                <option value="last_7">Last 7 Days</option>
+                <option value="last_30">Last 30 Days</option>
+                <option value="custom">Custom Range (From - To)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Filter Date By</label>
+              <select id="expDateField">
+                <option value="complaint_date">Complaint Date</option>
+                <option value="closed_date">Closed Date</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid-2 hidden" id="expMonthRow">
+            <div>
+              <label class="field-label">Select Month</label>
+              <input type="month" id="expMonth" />
+            </div>
+          </div>
+
+          <div class="form-grid-2 hidden" id="expCustomRow">
+            <div>
+              <label class="field-label">From Date</label>
+              <input type="date" id="expFrom" />
+            </div>
+            <div>
+              <label class="field-label">To Date</label>
+              <input type="date" id="expTo" />
+            </div>
+          </div>
+
+          <div>
+            <div class="status-chk-head">
+              <label class="field-label">Included Statuses</label>
+              <div class="mini-links">
+                <button type="button" class="link-btn" id="expStAll">All</button>
+                <button type="button" class="link-btn" id="expStOpen">Open Only</button>
+                <button type="button" class="link-btn" id="expStClosed">Closed Only</button>
+              </div>
+            </div>
+            <div class="status-chk-grid">
+              <label class="chk-pill"><input type="checkbox" class="exp-status" value="pending" checked /> Pending</label>
+              <label class="chk-pill"><input type="checkbox" class="exp-status" value="under_repair" checked /> Under Repair</label>
+              <label class="chk-pill"><input type="checkbox" class="exp-status" value="awaiting_compensation" checked /> Compensation</label>
+              <label class="chk-pill"><input type="checkbox" class="exp-status" value="closed" checked /> Closed</label>
+              <label class="chk-pill"><input type="checkbox" class="exp-status" value="rejected" checked /> Rejected</label>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label">Issue Type</label>
+              <select id="expIssue">
+                <option value="all">All</option>
+                <option value="damage">Damage Only</option>
+                <option value="loss">Loss Only</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Category</label>
+              <select id="expCategory">
+                <option value="all">All</option>
+                <option value="shoes">Shoes Only</option>
+                <option value="clothes">Clothes Only</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="export-options-box">
+            <label class="chk-inline"><input type="checkbox" id="expAngryOnly" /> Angry Customers Only</label>
+            <label class="chk-inline"><input type="checkbox" id="expSlaOnly" /> Overdue or Due ≤ 7 Days Only</label>
+            <hr class="soft-hr" />
+            <label class="chk-inline"><input type="checkbox" id="expIncludeKpis" checked /> Include Summary &amp; Cost Totals (BHD)</label>
+            <label class="chk-inline"><input type="checkbox" id="expIncludeComments" checked /> Include Comments</label>
+            <label class="chk-inline"><input type="checkbox" id="expIncludePhotos" /> Include Before/After Photos in PDF</label>
+          </div>
+
+          <div class="export-live-preview" id="expPreviewSummary">
+            Calculating matching cases...
+          </div>
+
+          <div class="modal-footer-btns">
+            <button id="btnDownloadExcel" class="btn btn-excel">Download Excel (.xlsx)</button>
+            <button id="btnDownloadPdf" class="btn btn-pdf">Download PDF (.pdf)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: FULL-SCREEN BEFORE/AFTER LIGHTBOX -->
+  <div id="lightboxModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-xl">
+      <div class="modal-header">
+        <h3 id="lbTitle">Before vs After Comparison</h3>
+        <button class="modal-close" data-close="lightboxModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="compare-grid lightbox-grid">
+          <div class="compare-box">
+            <div class="compare-head"><span class="badge-before">Before Wash</span></div>
+            <div class="lightbox-img-wrap" id="lbBefore"></div>
+          </div>
+          <div class="compare-box">
+            <div class="compare-head"><span class="badge-after">After Wash</span></div>
+            <div class="lightbox-img-wrap" id="lbAfter"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: SYNC CENTER (LOCAL HUB + DILMUN ERP + TELEGRAM STATUS) -->
+  <div id="syncModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-md">
+      <div class="modal-header">
+        <div>
+          <h3>🔄 Synchronize Center</h3>
+          <p class="muted-hint">Sync local hub data, Inbox imports, and Dilmun ERP daily counters.</p>
+        </div>
+        <button class="modal-close" data-close="syncModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="sync-cards-grid">
+          <div class="sync-card">
+            <div class="sync-card-head">
+              <strong>WhatsApp Portal</strong>
+              <span id="syncWaBadge" class="sync-badge sync-wait">Pending</span>
+            </div>
+            <div class="sync-meta" id="syncWaMeta">whatsapp.dilmun-erp.com</div>
+            <div class="sync-stats" id="syncWaStats">—</div>
+          </div>
+
+          <div class="sync-card">
+            <div class="sync-card-head">
+              <strong>Delivery / Orders (DMS)</strong>
+              <span id="syncDmsBadge" class="sync-badge sync-wait">Login Needed</span>
+            </div>
+            <div class="sync-meta">deliverymanagement.dilmun-erp.com</div>
+            <div class="sync-stats" id="syncDmsStats">—</div>
+          </div>
+
+          <div class="sync-card">
+            <div class="sync-card-head">
+              <strong>Local Hub &amp; Inbox</strong>
+              <span class="sync-badge sync-ok">Connected</span>
+            </div>
+            <div class="sync-meta" id="syncLocalMeta">Last sync: —</div>
+            <div class="sync-stats" id="syncLocalStats">—</div>
+          </div>
+
+          <div class="sync-card">
+            <div class="sync-card-head">
+              <strong>Automation Connectors</strong>
+              <span id="syncConnBadge" class="sync-badge sync-info">Setup Ready</span>
+            </div>
+            <div class="sync-stats" id="syncConnStats">—</div>
+          </div>
+        </div>
+
+        <div class="sync-date-bar" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px 12px;">
+          <label class="field-label" for="syncTargetDate" style="margin:0;">Target Date (اليوم المطلوب):</label>
+          <input type="date" id="syncTargetDate" style="max-width:170px;" />
+          <button type="button" id="btnSyncDateToday" class="btn btn-sm btn-ghost">Today</button>
+          <button type="button" id="btnSyncDateYesterday" class="btn btn-sm btn-secondary-outline">Yesterday (أمس)</button>
+        </div>
+
+        <div class="sync-timestamps" id="syncTimestamps"></div>
+
+        <div class="sync-actions-row">
+          <button type="button" id="btnSyncRunNow" class="btn btn-primary" style="flex:1;">🔄 Sync Now</button>
+          <button type="button" id="btnSyncApplyDaily" class="btn btn-secondary-outline" style="flex:1;">📥 Load into Daily Report</button>
+          <button type="button" id="btnSyncOpenLogin" class="btn btn-ghost">🔑 Login Browser</button>
+          <button type="button" id="btnCopySyncPrompt" class="btn btn-ghost">📋 Copy Prompt</button>
+        </div>
+
+        <div class="sync-help-note">
+          <strong>Live Auto-Sync &amp; Telegram Bot:</strong> Live numbers synced by the Browser Agent appear here immediately. To pull from Dilmun ERP automatically on click or run a 24/7 Telegram Approval Bot, ask in chat to set up <b>Playwright + Telegram Bot</b> (no passwords are ever stored inside the dashboard).
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
